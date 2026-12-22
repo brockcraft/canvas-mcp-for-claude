@@ -4,7 +4,7 @@
   "display_name": "Canvas Extension",
   "version": "1.4.0",
   "description": "A Canvas extension for Claude: read and edit your Canvas LMS courses, with a course guard on every change.",
-  "long_description": "A Canvas extension that gives Claude access to the Canvas LMS REST API with your personal access token. Ask Claude to change due dates, publish or unpublish items, reorganize modules, attach rubrics and draft pages. Every write names its course and is checked before it is sent. Your token is stored in your Mac's Keychain and is never shown to Claude.",
+  "long_description": "A Canvas extension that gives Claude access to the Canvas LMS REST API with your personal access token. Ask Claude to change due dates, publish or unpublish items, reorganize modules, attach rubrics and draft pages. Every write names its course and is checked before it is sent. Your token is stored by Claude Desktop in your computer's secure credential store and is never shown to Claude.",
   "author": {
     "name": "Brock Craft",
     "url": "https://github.com/brockcraft"
@@ -33,7 +33,7 @@
     {"name": "canvas_get", "description": "Read anything from Canvas (read-only)"},
     {"name": "canvas_courses", "description": "List your courses and which ones can be changed (read-only)"},
     {"name": "canvas_write", "description": "Create, change or delete Canvas content in a named course"},
-    {"name": "canvas_upload_file", "description": "Upload a file from your Mac to a named course"}
+    {"name": "canvas_upload_file", "description": "Upload a file from your computer to a named course"}
   ],
   "user_config": {
     "canvas_host": {
@@ -51,7 +51,7 @@
     }
   },
   "compatibility": {
-    "platforms": ["darwin"],
+    "platforms": ["darwin", "win32"],
     "runtimes": {"python": ">=3.10"}
   }
 }

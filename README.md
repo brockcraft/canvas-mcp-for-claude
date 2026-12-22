@@ -63,7 +63,7 @@ Every write names its course and goes through the course guard (see below).
 
 ## Requirements
 
-- A Mac with the Claude desktop app (a recent version that supports extensions)
+- A Mac with the Claude desktop app (a recent version that supports extensions). Windows is experimental in this patched copy: the manifest allows it, but it has not been tested on a real Windows install
 - A Canvas access token (see "Getting a Canvas access token" below)
 - Your Canvas host: the address you sign in to Canvas at, without `https://` (for example `canvas.example.edu`). **The connector has no default host, so you must give it yours.**
 
@@ -174,7 +174,7 @@ Every write result starts with a line naming the course, so a mistake is visible
 allow_ids = [12345]
 ```
 
-**Audit log.** Each write attempt, including refusals, adds one JSON line to `~/Library/Logs/canvas-mcp/writes.jsonl` on macOS, or `$XDG_STATE_HOME/canvas-mcp/writes.jsonl` (default `~/.local/state/...`) elsewhere. A line records the time, outcome (`ok`, `refused` or `http_error`), error code, the course as passed and as resolved, method, path (without the query string), HTTP status, the body's key paths (for example `wiki_page.body`), and the ID and `html_url` of the result. It never records values, tokens or headers, and numeric keys such as student IDs in grade data are replaced with `*`. If the log can't be written, the write still goes ahead and the error is reported in Claude's MCP log.
+**Audit log.** Each write attempt, including refusals, adds one JSON line to `~/Library/Logs/canvas-mcp/writes.jsonl` on macOS, `%LOCALAPPDATA%\canvas-mcp\writes.jsonl` on Windows, or `$XDG_STATE_HOME/canvas-mcp/writes.jsonl` (default `~/.local/state/...`) elsewhere. A line records the time, outcome (`ok`, `refused` or `http_error`), error code, the course as passed and as resolved, method, path (without the query string), HTTP status, the body's key paths (for example `wiki_page.body`), and the ID and `html_url` of the result. It never records values, tokens or headers, and numeric keys such as student IDs in grade data are replaced with `*`. If the log can't be written, the write still goes ahead and the error is reported in Claude's MCP log.
 
 ## Recommended safeguards
 
@@ -188,7 +188,7 @@ allow_ids = [12345]
 ## Limitations
 
 - The Mac must be awake with the Claude desktop app open.
-- macOS only as written. With the setup script, other systems can fall back to a token file at `~/.canvas/token` (set permissions to 600), but this is untested.
+- macOS is the tested platform. This copy also lists Windows (experimental, untested). With the setup script, other systems can fall back to a token file at `~/.canvas/token` (set permissions to 600), but this is untested.
 - A chat keeps the tools and instructions it started with. After you install or update the extension, start a new chat, or the old chat will have no Canvas tools (after installing) or the previous version's behavior (after updating).
 - Responses longer than 150,000 characters are truncated; narrow requests with `per_page`, `include[]` or `search_term`.
 - Built on MCP Python SDK 1.x. Version 2 renamed `FastMCP`, so the extension and the setup script pin `mcp<2`.

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (Windows patch, experimental)
+
+- The manifest now lists `win32` besides `darwin`. Not tested on a real Windows install.
+- The macOS Keychain lookup runs only on macOS; other systems use `CANVAS_API_TOKEN` or `~/.canvas/token`.
+- Windows default audit log: `%LOCALAPPDATA%\canvas-mcp\writes.jsonl`.
+- The audit log and token file are read and written as UTF-8, so non-ASCII course names are logged on Windows instead of failing silently.
+- Wording that said "Mac" in tool descriptions now says "computer".
+
 ## 1.4.0 (2026-10-03)
 
 **The separate skill is retired. Installing the extension is now the whole setup.**

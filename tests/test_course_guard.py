@@ -374,6 +374,16 @@ class Config(GuardTest):
         s.CONFIG_ERROR = "test error"
         self.assertRefused(self.write("1001", "courses/1001/pages/x"), "CONFIG_ERROR")
 
+    def test_default_log_path_windows(self):
+        real = sys.platform
+        try:
+            sys.platform = "win32"
+            path = s._default_log_path({"LOCALAPPDATA": "C:\\Users\\x\\AppData\\Local"})
+        finally:
+            sys.platform = real
+        self.assertTrue(path.startswith("C:\\Users\\x\\AppData\\Local"))
+        self.assertTrue(path.endswith("writes.jsonl"))
+
     def test_default_log_path(self):
         if sys.platform == "darwin":
             self.assertTrue(s._default_log_path({}).endswith("Library/Logs/canvas-mcp/writes.jsonl"))

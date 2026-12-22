@@ -66,6 +66,9 @@ CONFIG_DEFAULTS = {
 def _default_log_path(env) -> str:
     if sys.platform == "darwin":
         return os.path.expanduser("~/Library/Logs/canvas-mcp/writes.jsonl")
+    if sys.platform == "win32":
+        base = env.get("LOCALAPPDATA") or os.path.expanduser("~\\AppData\\Local")
+        return os.path.join(base, "canvas-mcp", "writes.jsonl")
     state = env.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
     return os.path.join(state, "canvas-mcp", "writes.jsonl")
 
@@ -155,17 +158,19 @@ def _token() -> str:
     t = os.environ.get("CANVAS_API_TOKEN", "").strip()
     if t:
         return t
-    try:
-        t = subprocess.run(["security", "find-generic-password", "-s", KEYCHAIN_SERVICE, "-w"],
-                           capture_output=True, text=True, check=True).stdout.strip()
-        if t:
-            return t
-    except Exception:
-        pass
+    if sys.platform == "darwin":
+        try:
+            t = subprocess.run(["security", "find-generic-password", "-s", KEYCHAIN_SERVICE, "-w"],
+                               capture_output=True, text=True, check=True).stdout.strip()
+            if t:
+                return t
+        except Exception:
+            pass
     p = os.path.expanduser("~/.canvas/token")
     if os.path.exists(p):
-        return "".join(open(p).read().split())
-    raise RuntimeError("No Canvas token found. Reinstall the extension and enter your token, or run scripts/setup.sh to store one in Keychain.")
+        with open(p, encoding="utf-8") as f:
+            return "".join(f.read().split())
+    raise RuntimeError("No Canvas token found. Reinstall the extension and enter your token, or on macOS run scripts/setup.sh to store one in Keychain.")
 
 
 def _url(path: str) -> str:
@@ -539,7 +544,7 @@ def _audit(**entry) -> None:
     try:
         path = CFG["audit_log_path"]
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "a") as f:
+        with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps(line, ensure_ascii=False) + "\n")
     except Exception as e:
         print(f"canvas-mcp: could not write audit log: {e}", file=sys.stderr)
@@ -690,7 +695,7 @@ def canvas_write(course: str, method: str, path: str, body: dict | None = None, 
 @mcp.tool(annotations=ToolAnnotations(title="Canvas file upload", readOnlyHint=False, destructiveHint=False, openWorldHint=True))
 def canvas_upload_file(course: str, endpoint: str, local_path: str, parent_folder_path: str | None = None,
                        name: str | None = None, on_duplicate: str = "rename") -> str:
-    """Upload a file from this Mac to Canvas.
+    """Upload a file from this computer to Canvas.
 
     course: REQUIRED. The course this upload is for: a label such as "ABC 101 Au26"
             or a numeric course ID. Same checks as canvas_write. If you don't know
@@ -699,7 +704,7 @@ def canvas_upload_file(course: str, endpoint: str, local_path: str, parent_folde
     endpoint: upload endpoint relative to /api/v1, e.g. "courses/12345/files"
               (course files) or "users/self/files". Assignment submission and
               other upload endpoints also work.
-    local_path: absolute path on this Mac, e.g. "/Users/you/Documents/syllabus.pdf".
+    local_path: absolute path on this computer, e.g. "/Users/you/Documents/syllabus.pdf" (macOS) or "C:\\Users\\you\\Documents\\syllabus.pdf" (Windows).
     parent_folder_path: Canvas folder, e.g. "course files/week1" (created if missing).
     on_duplicate: "rename" (default) or "overwrite".
     Same rules as canvas_write: say in the chat which file you will upload to which course
