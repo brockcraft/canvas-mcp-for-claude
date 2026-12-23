@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/brockcraft/canvas-mcp-for-claude/actions/workflows/tests.yml/badge.svg)](https://github.com/brockcraft/canvas-mcp-for-claude/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A Canvas extension for the Claude desktop app. It is a small local MCP server that gives Claude access to the full Canvas LMS REST API with your personal access token. The token is stored securely on your Mac, and Claude never sees it.
+A Canvas extension for the Claude desktop app. It is a small local MCP server that gives Claude access to the full Canvas LMS REST API with your personal access token. The token is stored securely on your computer, and Claude never sees it. It runs on macOS, with experimental support for Windows.
 
 In practice, it lets you use Claude to edit your Canvas course content by asking in plain language: change due dates, publish or unpublish items, reorganize modules, attach rubrics, draft pages and more. See "What you can do with it" for examples.
 
@@ -33,11 +33,11 @@ The connector never restricts reading, so an audit like the last one is a good f
 
 ## Why it exists
 
-Claude's sandboxed environments (Cowork and cloud sessions) send network traffic through an allowlist. At many institutions the Canvas host is not on that list, and administrators may not add it. Programs running on your own computer are not subject to that allowlist. This connector runs on your Mac as part of the Claude desktop app, so any Claude session linked to that Mac can reach Canvas through it.
+Claude's sandboxed environments (Cowork and cloud sessions) send network traffic through an allowlist. At many institutions the Canvas host is not on that list, and administrators may not add it. Programs running on your own computer are not subject to that allowlist. This connector runs on your computer as part of the Claude desktop app, so any Claude session linked to that computer can reach Canvas through it.
 
 ```
-Claude session  ──MCP──▶  connector on your Mac  ──HTTPS + token──▶  Canvas
-                           (token stored on your Mac)
+Claude session  ──MCP──▶  connector on your computer  ──HTTPS + token──▶  Canvas
+                           (token stored on your computer)
 ```
 
 ## What Claude gets
@@ -49,13 +49,13 @@ A few general-purpose tools instead of one tool per endpoint. Claude picks endpo
 | `canvas_get` | Any GET request, with optional automatic pagination |
 | `canvas_courses` | Your courses, with which ones can be written to |
 | `canvas_write` | Any POST, PUT, PATCH or DELETE request, for a named course |
-| `canvas_upload_file` | Canvas's three-step file upload, from a file on your Mac, for a named course |
+| `canvas_upload_file` | Canvas's three-step file upload, from a file on your computer, for a named course |
 
 Every write names its course and goes through the course guard (see below).
 
 ## Security design
 
-- The token is stored by Claude Desktop when you install the extension (the extension format keeps sensitive settings in the macOS Keychain), or in the Keychain by the setup script. The connector sends it only to your Canvas host. It is never returned to Claude, logged, or written to a file by the connector.
+- The token is stored by Claude Desktop when you install the extension (the extension format keeps sensitive settings in the operating system's credential store, which is the Keychain on macOS), or in the Keychain by the macOS setup script. The connector sends it only to your Canvas host. It is never returned to Claude, logged, or written to a file by the connector.
 - Requests go only to the configured Canvas host. Requests, pagination links and redirects pointing anywhere else are refused.
 - During file uploads, the storage server receives the file but not the token.
 - `canvas_get` and `canvas_courses` are marked read-only, so the desktop app can allow them automatically while still asking before each write.
@@ -63,7 +63,7 @@ Every write names its course and goes through the course guard (see below).
 
 ## Requirements
 
-- A Mac with the Claude desktop app (a recent version that supports extensions). Windows is experimental in this patched copy: the manifest allows it, but it has not been tested on a real Windows install
+- A Mac or Windows computer with the Claude desktop app (a recent version that supports extensions). Windows support is experimental; see "Limitations" for what has been tested
 - A Canvas access token (see "Getting a Canvas access token" below)
 - Your Canvas host: the address you sign in to Canvas at, without `https://` (for example `canvas.example.edu`). **The connector has no default host, so you must give it yours.**
 
@@ -86,17 +86,17 @@ Some institutions turn off personal access tokens. If you don't see **+ New Acce
 
 1. **Download the Canvas extension:** [canvas-mcp.mcpb](https://github.com/brockcraft/canvas-mcp-for-claude/releases/latest/download/canvas-mcp.mcpb).
 2. **Open it.** Double-click the downloaded file, or drag it into the Claude desktop app. (You can also use Settings → Extensions.)
-3. **Fill in two fields** when Claude asks: your **Canvas host** and your **Canvas access token**. The token field is hidden, and Claude Desktop stores it securely on your Mac.
+3. **Fill in two fields** when Claude asks: your **Canvas host** and your **Canvas access token**. The token field is hidden, and Claude Desktop stores it securely on your computer.
 4. Click **Install**, then **start a new chat**. A chat that was already open won't have the extension.
 5. **Test it** by asking Claude: "List my Canvas courses."
 
 That's all: no terminal, no Python, no editing files. To turn it off or remove it, use Settings → Extensions (it appears as "Canvas Extension"). Claude Desktop installs and manages the Python it needs by itself.
 
-**You will see a warning when you install it.** Claude Desktop shows: "Installing will grant this extension access to everything on your computer. Any developer information shown has not been verified by Anthropic. Ensure you trust the source of this extension before installation." It shows this for every extension that is not in Anthropic's own directory, and this one is not. It is accurate in general: an extension runs on your Mac with your user account's permissions. Here is what this one does with that, so you can decide:
+**You will see a warning when you install it.** Claude Desktop shows: "Installing will grant this extension access to everything on your computer. Any developer information shown has not been verified by Anthropic. Ensure you trust the source of this extension before installation." It shows this for every extension that is not in Anthropic's own directory, and this one is not. It is accurate in general: an extension runs on your computer with your user account's permissions. Here is what this one does with that, so you can decide:
 
-- The source is in this repository and the server is a single file, `server/canvas_mcp_server.py`. The extension is built from it by `scripts/build_mcpb.sh`, so you can read the code and rebuild the bundle yourself.
+- The source is in this repository and the server is a single file, `server/canvas_mcp_server.py`. The extension is built from it by `scripts/build_mcpb.sh` (or `scripts/build_mcpb.ps1` on Windows), so you can read the code and rebuild the bundle yourself.
 - It sends requests only to the Canvas host you enter. Links, pagination and redirects to anywhere else are refused in code.
-- It reads a file from your Mac only when Claude uploads one to a course, and writes only an audit log (`~/Library/Logs/canvas-mcp/`) that holds no values or tokens. By default, each write asks for your approval in Claude.
+- It reads a file from your computer only when Claude uploads one to a course, and writes only an audit log (`~/Library/Logs/canvas-mcp/` on macOS, `%LOCALAPPDATA%\canvas-mcp\` on Windows) that holds no values or tokens. By default, each write asks for your approval in Claude.
 - Only install a copy downloaded from this repository's [releases page](https://github.com/brockcraft/canvas-mcp-for-claude/releases). Don't open a `.mcpb` file someone sent you.
 
 **Already using an older install?** If you set it up earlier as a local connector (with the setup script or by editing the config file), you will have both the extension and the connector. Remove the old connector (see "Uninstall") so Claude doesn't pick between them.
@@ -105,7 +105,7 @@ That's all: no terminal, no Python, no editing files. To turn it off or remove i
 
 These install the same software as a local MCP connector instead of an extension. Use them if you work in Claude Code (the terminal) or your organization has turned extensions off.
 
-### Setup script (installs the connector)
+### Setup script (installs the connector, macOS only)
 
 1. Clone or download this repository and open a terminal in its folder.
 2. Run `bash scripts/setup.sh`. It asks for your Canvas host, installs the connector in `~/.canvas-mcp`, creates a Python environment (needs Python 3.10 or later; installs MCP SDK 1.x and httpx, plus tomli on Python 3.10), prompts for the token (input is hidden) and stores it in Keychain, then confirms Canvas responds with your name.
@@ -154,7 +154,7 @@ Every write result starts with a line naming the course, so a mistake is visible
 
 **Term names.** Labels are matched against term names of the form "Season YYYY". If your institution names terms differently, use the term name exactly as Canvas shows it (for example `"ABC 101 2026-27 Academic Year"`), the full course code, or the course ID.
 
-**Configuration.** All settings are optional. Put them in `~/.config/canvas-mcp/config.toml`, or set `CANVAS_MCP_<KEY>` environment variables (comma-separated for lists). Use `CANVAS_MCP_CONFIG` to point to a different file. The extension's own settings screen covers only the host and token, so use this config file for anything else. If you installed with the setup script, you can also put environment variables in the connector's `env` entry in the Claude config, but `add_to_config.py` replaces that entry when it runs, so the config file is the safer place. Settings are read when the connector starts, so restart Claude after changing them. If the file is invalid, reads still work and every write is refused until it's fixed.
+**Configuration.** All settings are optional. Put them in `~/.config/canvas-mcp/config.toml` (on Windows, `%USERPROFILE%\.config\canvas-mcp\config.toml`), or set `CANVAS_MCP_<KEY>` environment variables (comma-separated for lists). Use `CANVAS_MCP_CONFIG` to point to a different file. The extension's own settings screen covers only the host and token, so use this config file for anything else. If you installed with the setup script, you can also put environment variables in the connector's `env` entry in the Claude config, but `add_to_config.py` replaces that entry when it runs, so the config file is the safer place. Settings are read when the connector starts, so restart Claude after changing them. If the file is invalid, reads still work and every write is refused until it's fixed.
 
 | Key | Default | Purpose |
 |---|---|---|
@@ -187,8 +187,9 @@ allow_ids = [12345]
 
 ## Limitations
 
-- The Mac must be awake with the Claude desktop app open.
-- macOS is the tested platform. This copy also lists Windows (experimental, untested). With the setup script, other systems can fall back to a token file at `~/.canvas/token` (set permissions to 600), but this is untested.
+- The computer must be awake with the Claude desktop app open.
+- Windows support is experimental. The extension has been tested on Windows with Claude Desktop by installing it, listing courses, reading a course and creating a page. File uploads and refused writes have not been tested there. The setup script is for macOS only.
+- When run by hand on other systems, the server can read the token from `CANVAS_API_TOKEN` or a file at `~/.canvas/token` (set permissions to 600), but this is untested.
 - A chat keeps the tools and instructions it started with. After you install or update the extension, start a new chat, or the old chat will have no Canvas tools (after installing) or the previous version's behavior (after updating).
 - Responses longer than 150,000 characters are truncated; narrow requests with `per_page`, `include[]` or `search_term`.
 - Built on MCP Python SDK 1.x. Version 2 renamed `FastMCP`, so the extension and the setup script pin `mcp<2`.
@@ -199,7 +200,7 @@ allow_ids = [12345]
 
 1. **Extension:** open Settings → Extensions in the Claude desktop app and remove Canvas Extension. This also clears the host and token you entered for it.
 2. **Local connector (setup script or manual config):** remove the `"canvas"` entry from `mcpServers` in `~/Library/Application Support/Claude/claude_desktop_config.json` (Settings → Developer → Edit Config), then restart Claude. For Claude Code, run `claude mcp remove canvas`. Delete the token from Keychain with `security delete-generic-password -s canvas-api`, and delete the installed connector with `rm -rf ~/.canvas-mcp`.
-3. Delete the optional config file and the audit log: `rm -rf ~/.config/canvas-mcp ~/Library/Logs/canvas-mcp`
+3. Delete the optional config file and the audit log: `rm -rf ~/.config/canvas-mcp ~/Library/Logs/canvas-mcp` on macOS. On Windows, delete the folders `%USERPROFILE%\.config\canvas-mcp` and `%LOCALAPPDATA%\canvas-mcp`.
 4. Optionally, revoke the token in Canvas (Account → Settings → Approved Integrations) and, if you uploaded the Canvas skill that came with versions before 1.4.0, remove it under Settings → Customize → Skills.
 
 ## Files
@@ -209,6 +210,7 @@ allow_ids = [12345]
 | `server/canvas_mcp_server.py` | The connector |
 | `mcpb/manifest.json`, `mcpb/pyproject.toml` | Definition of the Claude desktop extension |
 | `scripts/build_mcpb.sh` | Builds the extension (`dist/canvas-mcp-<version>.mcpb`) |
+| `scripts/build_mcpb.ps1` | The same build, for Windows PowerShell |
 | `scripts/setup.sh` | One-time install and Keychain setup (setup-script route) |
 | `scripts/add_to_config.py` | Adds the connector to the Claude desktop config, with a backup |
 | `SECURITY.md` | How to report a security problem |

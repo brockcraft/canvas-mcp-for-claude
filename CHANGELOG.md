@@ -1,12 +1,15 @@
 # Changelog
 
-## Unreleased (Windows patch, experimental)
+## 1.5.0 (2026-12-22)
 
-- The manifest now lists `win32` besides `darwin`. Not tested on a real Windows install.
+**Experimental Windows support**, contributed by [@epatten-uw](https://github.com/epatten-uw).
+
+- The extension can now be installed on Windows as well as macOS. Tested on Windows with Claude Desktop by installing it, listing courses, reading a course and creating a page. File uploads and refused writes have not been tested there.
 - The macOS Keychain lookup runs only on macOS; other systems use `CANVAS_API_TOKEN` or `~/.canvas/token`.
 - Windows default audit log: `%LOCALAPPDATA%\canvas-mcp\writes.jsonl`.
 - The audit log and token file are read and written as UTF-8, so non-ASCII course names are logged on Windows instead of failing silently.
 - Wording that said "Mac" in tool descriptions now says "computer".
+- `scripts/build_mcpb.ps1` builds the extension on Windows.
 
 ## 1.4.0 (2026-10-03)
 

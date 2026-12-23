@@ -424,8 +424,20 @@ class TokenSource(unittest.TestCase):
 
     def test_empty_env_token_falls_through(self):
         with mock.patch.dict(os.environ, {"CANVAS_API_TOKEN": "   "}), \
+                mock.patch.object(s.sys, "platform", "darwin"), \
                 mock.patch.object(s.subprocess, "run", return_value=mock.Mock(stdout="tok-from-keychain\n")):
             self.assertEqual(s._token(), "tok-from-keychain")
+
+    def test_keychain_is_only_read_on_macos(self):
+        for platform in ("win32", "linux"):
+            with self.subTest(platform=platform), \
+                    mock.patch.dict(os.environ, {"CANVAS_API_TOKEN": ""}), \
+                    mock.patch.object(s.sys, "platform", platform), \
+                    mock.patch.object(s.os.path, "exists", return_value=False), \
+                    mock.patch.object(s.subprocess, "run", side_effect=AssertionError("Keychain must not be read")) as run:
+                with self.assertRaisesRegex(RuntimeError, "No Canvas token found"):
+                    s._token()
+                run.assert_not_called()
 
 
 class ToolSignatures(unittest.TestCase):
