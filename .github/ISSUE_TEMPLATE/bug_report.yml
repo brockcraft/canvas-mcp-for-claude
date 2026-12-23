@@ -28,8 +28,8 @@ body:
   - type: input
     id: environment
     attributes:
-      label: Mac and Claude app
-      description: macOS version, chip (Apple Silicon or Intel), and Claude Desktop version
+      label: Computer and Claude app
+      description: macOS version and chip (Apple Silicon or Intel), or Windows version, and Claude Desktop version
       placeholder: "macOS 26.5, Apple Silicon, Claude Desktop 1.x"
     validations:
       required: true
